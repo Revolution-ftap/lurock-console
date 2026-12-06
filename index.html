@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Lurock Console</title>
+<style>
+  :root{
+    --bg:#000000; --panel:#0e0e10; --panel2:#151517; --border:#232327; --border2:#2c2c31;
+    --text:#f5f5f6; --muted:#9a9aa2; --muted2:#5c5c64;
+    --accent:#9b6bff; --accent2:#7c4dff; --ring:#8a5bff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Pretendard,Roboto,sans-serif;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;}
+  svg{display:block;}
+
+  .app{display:flex;height:100vh;overflow:hidden;}
+
+  /* Sidebar */
+  .sidebar{width:252px;flex:none;background:var(--panel);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;padding:20px 16px;}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 4px 22px;}
+  .brand svg{flex:none;}
+  .brand .name{font-weight:800;font-size:18px;letter-spacing:.2px;}
+
+  .profile{display:flex;flex-direction:column;align-items:center;padding:6px 0 20px;}
+  .profile .av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#6a3bdc,#2a1a52);
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;
+    margin-bottom:12px;border:1px solid var(--border2);}
+  .profile .hi{font-size:13px;color:var(--muted);}
+  .profile .hi b{color:var(--text);font-weight:700;}
+
+  .nav{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;
+    color:var(--muted);cursor:pointer;font-size:13.5px;font-weight:500;border:none;background:none;
+    width:100%;text-align:left;}
+  .nav-item svg{opacity:.75;}
+  .nav-item:hover{background:#1b1b1f;color:var(--text);}
+  .nav-item.active{background:#1e1e23;color:#fff;font-weight:700;}
+  .nav-item.active svg{opacity:1;color:var(--accent);}
+
+  .sidebar-sep{border-top:1px solid var(--border);margin:10px 0;}
+  .sidebar-foot{display:flex;flex-direction:column;gap:2px;margin-top:auto;}
+  .sidebar-foot .nav-item{color:var(--muted2);font-size:12.5px;}
+  .sidebar-foot .nav-item .ext{margin-left:auto;opacity:.6;}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .topbar{height:60px;flex:none;display:flex;align-items:center;justify-content:flex-end;
+    padding:0 28px;border-bottom:1px solid var(--border);gap:12px;}
+  .icon-btn{width:34px;height:34px;border-radius:9px;background:var(--panel2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);}
+  .icon-btn:hover{color:var(--text);}
+  .builds-pill{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--border);
+    padding:8px 14px;border-radius:999px;font-size:12.5px;color:var(--muted);}
+  .builds-pill b{color:var(--text);font-weight:700;}
+  .account-chip{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--border);
+    padding:6px 12px 6px 7px;border-radius:999px;font-size:13px;cursor:pointer;}
+  .account-chip .av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#6a3bdc,#2a1a52);
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}
+  .account-chip svg{opacity:.6;}
+
+  .content{flex:1;overflow-y:auto;padding:34px 40px 60px;}
+  .page-title{font-size:30px;font-weight:800;margin:0 0 24px;letter-spacing:-.5px;}
+  .page-sub{color:var(--muted);font-size:14px;margin:0 0 24px;}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;}
+
+  /* Overview top row */
+  .ov-row{display:grid;grid-template-columns:320px 1fr;gap:18px;margin-bottom:18px;}
+  .ring-card{padding:28px 24px;display:flex;flex-direction:column;align-items:center;}
+  .ring-wrap{position:relative;width:148px;height:148px;margin-bottom:18px;}
+  .ring-wrap .rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring-wrap .rv .pct{font-size:26px;font-weight:800;}
+  .ring-wrap .rv .lbl{font-size:10px;color:var(--muted2);letter-spacing:1px;margin-top:2px;}
+  .ring-caption{font-size:13px;color:var(--muted);margin-bottom:18px;text-align:center;}
+  .ring-stats{width:100%;}
+  .ring-stats .sr{display:flex;justify-content:space-between;padding:9px 0;font-size:13px;
+    border-top:1px solid var(--border);color:var(--muted);}
+  .ring-stats .sr:first-child{border-top:none;}
+  .ring-stats .sr b{color:var(--text);font-weight:700;}
+
+  .welcome-card{position:relative;overflow:hidden;padding:30px 32px;display:flex;flex-direction:column;
+    justify-content:center;}
+  .welcome-card .bgcode{position:absolute;top:0;right:0;bottom:0;width:60%;padding:18px;
+    font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11px;line-height:1.7;color:#8a5bff;
+    opacity:.14;white-space:pre;overflow:hidden;
+    mask-image:linear-gradient(to left, black, transparent);
+    -webkit-mask-image:linear-gradient(to left, black, transparent);}
+  .welcome-card h2{font-size:24px;margin:0 0 12px;position:relative;}
+  .welcome-card p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 22px;max-width:480px;position:relative;}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0b0b0d;border:none;
+    padding:11px 18px;border-radius:10px;font-size:13.5px;font-weight:700;cursor:pointer;position:relative;
+    width:fit-content;}
+  .btn:hover{opacity:.88;}
+  .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+
+  /* Feature cards */
+  .feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px;}
+  .feat-card{padding:22px;display:flex;flex-direction:column;}
+  .feat-ico{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;color:var(--accent);margin-bottom:16px;}
+  .feat-card h4{margin:0 0 6px;font-size:15px;}
+  .feat-card p{margin:0 0 18px;color:var(--muted);font-size:12.5px;line-height:1.55;flex:1;}
+  .feat-open{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;font-weight:600;}
+  .feat-card:hover .feat-open{color:var(--accent);}
+  .feat-card .idval{font-family:monospace;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px;}
+  .feat-card .idval svg{cursor:pointer;opacity:.6;}
+
+  /* Bottom stat row */
+  .bot-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .bot-row.single{grid-template-columns:1fr;}
+  .bot-row.single .bot-card{max-width:360px;}
+  .bot-card{padding:20px 22px;}
+  .bot-card .bh{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-bottom:12px;}
+  .bot-card .bv{font-size:26px;font-weight:800;}
+  .bot-card .bv small{font-size:15px;color:var(--muted2);font-weight:600;}
+  .bot-card .bs{font-size:11.5px;color:var(--muted2);margin-top:6px;}
+
+  /* Generic list pages (Obfuscate/Usage/API/Changelog) */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .toolbar-left{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;}
+  .table-head{display:flex;padding:13px 20px;font-size:12px;color:var(--muted);
+    border-bottom:1px solid var(--border);font-weight:600;}
+  .table-head span:first-child{flex:1;}
+  .table-head span:last-child{width:160px;}
+  .row{display:flex;align-items:center;padding:13px 20px;border-bottom:1px solid var(--border);
+    cursor:pointer;font-size:13.5px;}
+  .row:last-child{border-bottom:none;}
+  .row:hover{background:#161619;}
+  .row .name{flex:1;display:flex;align-items:center;gap:10px;font-weight:600;}
+  .row .name svg{color:var(--accent);flex:none;}
+  .row .meta{width:160px;color:var(--muted);font-size:12.5px;}
+  .row .del{opacity:0;margin-left:10px;color:var(--muted2);font-size:12px;}
+  .row:hover .del{opacity:1;}
+  .row .del:hover{color:#ff6b6b;}
+
+  .empty{padding:70px 20px;text-align:center;color:var(--muted);}
+  .empty .eico{margin:0 auto 16px;width:40px;height:40px;color:var(--muted2);}
+  .empty .et{font-weight:700;color:var(--text);font-size:14.5px;margin-bottom:5px;}
+  .empty .es{font-size:13px;}
+
+  /* Editor */
+  .editor-wrap{display:none;flex-direction:column;}
+  .editor-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .editor-name{background:transparent;border:none;color:var(--text);font-size:22px;font-weight:800;
+    outline:none;width:60%;}
+  .editor-actions{display:flex;gap:8px;}
+  textarea#codeArea{width:100%;min-height:420px;background:#0a0a0c;border:1px solid var(--border);
+    border-radius:14px;color:#d7d7ff;font-family:"SFMono-Regular",Consolas,Menlo,monospace;
+    font-size:13.5px;line-height:1.6;padding:18px;resize:vertical;outline:none;}
+  .saved-tag{font-size:11.5px;color:var(--muted2);margin-top:8px;}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:200;}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px;width:360px;}
+  .modal h3{margin:0 0 14px;font-size:16px;}
+  .modal input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:9px;font-size:13.5px;outline:none;margin-bottom:16px;}
+  .modal .row-btns{display:flex;justify-content:flex-end;gap:8px;}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
+    border-bottom:1px solid var(--border);font-size:13.5px;}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row .td{color:var(--muted);font-size:12px;margin-top:3px;}
+  .switch{width:38px;height:22px;border-radius:999px;background:#232327;position:relative;cursor:pointer;flex:none;}
+  .switch.on{background:var(--accent2);}
+  .switch .dot{width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;
+    transition:left .15s;}
+  .switch.on .dot{left:19px;}
+
+  /* Login gate */
+  #loginGate{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column;overflow-y:auto;}
+  .lg-nav{display:flex;align-items:center;justify-content:space-between;padding:20px 36px;
+    border-bottom:1px solid var(--border);flex:none;}
+  .lg-nav .brand{padding:0;}
+  .lg-nav .links{display:flex;align-items:center;gap:30px;color:var(--muted);font-size:14px;}
+  .lg-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:60px 20px 90px;position:relative;overflow:hidden;}
+  .lg-grid{position:absolute;inset:0;
+    background-image:linear-gradient(to right, var(--border) 1px, transparent 1px),
+                      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size:86px 86px;opacity:.5;
+    mask-image:radial-gradient(ellipse 60% 55% at 50% 40%, black 30%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse 60% 55% at 50% 40%, black 30%, transparent 75%);}
+  .lg-glow{position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);width:720px;height:520px;
+    background:radial-gradient(circle at 30% 50%, rgba(80,160,255,.25), transparent 60%),
+               radial-gradient(circle at 50% 45%, rgba(123,255,150,.22), transparent 55%),
+               radial-gradient(circle at 70% 55%, rgba(255,120,90,.25), transparent 60%);
+    filter:blur(10px);}
+  .lg-content{position:relative;max-width:760px;}
+  .lg-content h1{font-size:52px;font-weight:800;letter-spacing:-1.5px;margin:0 0 18px;line-height:1.08;}
+  .lg-content p{color:var(--muted);font-size:17px;line-height:1.6;margin:0 0 34px;}
+  .lg-btns{display:flex;gap:12px;justify-content:center;margin-bottom:70px;}
+  .lg-btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:999px;
+    font-size:14.5px;font-weight:600;cursor:pointer;border:none;}
+  .lg-btn.primary{background:#fff;color:#0b0b0d;}
+  .lg-btn.primary:hover{opacity:.9;}
+  .lg-btn.secondary{background:transparent;color:var(--text);border:1px solid var(--border2);}
+  .lg-btn.secondary:hover{background:#121214;}
+  .lg-mark{position:relative;width:170px;height:170px;}
+
+  .acc-grid{display:grid;grid-template-columns:260px 1fr;gap:20px;}
+  .acc-side{padding:26px 20px;text-align:center;}
+  .acc-side .av{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#6a3bdc,#2a1a52);
+    margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;}
+  .acc-side h3{margin:0 0 4px;}
+  .acc-side .em{color:var(--muted);font-size:12.5px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;}
+  .field input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:9px;font-size:13.5px;outline:none;}
+</style>
+</head>
+<body>
+
+<div id="loginGate">
+  <div class="lg-nav">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 100 100">
+        <polygon points="55,4 96,40 90,94 36,98 6,58 16,22" fill="#7c4dff"/>
+        <polygon points="92,38 100,46 20,90 8,78" fill="#000000"/>
+      </svg>
+      <div class="name">Lurock</div>
+    </div>
+    <div class="links">
+      <span>Docs</span>
+      <span>Changelog</span>
+      <span>Discord</span>
+    </div>
+    <button class="lg-btn secondary" style="padding:9px 18px;" data-action="startDiscordLogin">Log In</button>
+  </div>
+
+  <div class="lg-hero">
+    <div class="lg-grid"></div>
+    <div class="lg-glow"></div>
+    <div class="lg-content">
+      <h1>Protect your Luau scripts.</h1>
+      <p>Lurock obfuscates Luau and Lua 5.1 scripts with per-build VM polymorphism &mdash;<br>
+         sign in with Discord to start building.</p>
+      <div class="lg-btns">
+        <button class="lg-btn primary" data-action="startDiscordLogin">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6.5C18.6 5.8 17.1 5.3 15.5 5C15.3 5.4 15.1 5.9 14.9 6.3C13.2 6 11.5 6 9.9 6.3C9.7 5.9 9.5 5.4 9.3 5C7.7 5.3 6.2 5.8 4.8 6.5C2.3 10.3 1.6 14 1.9 17.6C3.7 19 5.4 19.8 7.1 20.3C7.5 19.8 7.8 19.2 8.1 18.6C7.5 18.4 7 18.1 6.5 17.8C6.6 17.7 6.7 17.6 6.8 17.5C10 19 13.6 19 16.8 17.5C16.9 17.6 17 17.7 17.1 17.8C16.6 18.1 16.1 18.4 15.5 18.6C15.8 19.2 16.1 19.8 16.5 20.3C18.2 19.8 19.9 19 21.7 17.6C22.1 13.4 21 9.7 20 6.5ZM8.7 15.3C7.7 15.3 6.9 14.4 6.9 13.3C6.9 12.2 7.7 11.3 8.7 11.3C9.7 11.3 10.5 12.2 10.5 13.3C10.5 14.4 9.7 15.3 8.7 15.3ZM14.9 15.3C13.9 15.3 13.1 14.4 13.1 13.3C13.1 12.2 13.9 11.3 14.9 11.3C15.9 11.3 16.7 12.2 16.7 13.3C16.7 14.4 15.9 15.3 14.9 15.3Z"/></svg>
+          Continue with Discord
+        </button>
+        <button class="lg-btn secondary">View Docs</button>
+      </div>
+      <div style="text-align:center;margin-top:18px;">
+        <a href="#" style="color:var(--muted2);font-size:12px;text-decoration:underline;" data-action="showRedirectInfo">Discord 개발자 포털용 Redirect URI 확인</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="discordModalBg">
+  <div class="modal" style="width:460px;">
+    <h3>Discord Redirect URI</h3>
+    <p style="color:var(--muted);font-size:13px;margin:-6px 0 14px;line-height:1.55;">
+      Discord 개발자 포털(<a href="https://discord.com/developers/applications" target="_blank" style="color:#9b6bff;">discord.com/developers/applications</a>) →
+      해당 앱 → <b>OAuth2</b> → Redirects 에, 아래 주소를 <b>정확히 그대로</b> 추가하고 저장해야 로그인이 됩니다.
+    </p>
+    <div style="display:flex;gap:6px;margin-bottom:6px;">
+      <input id="redirectUriShow" readonly style="margin-bottom:0;font-family:monospace;font-size:12px;">
+      <button class="btn secondary" style="padding:0 14px;flex:none;" data-action="copyRedirectUri">Copy</button>
+    </div>
+    <p id="redirectUriHint" aria-live="polite" style="color:var(--muted);font-size:12px;margin:0 0 18px;"></p>
+    <div class="row-btns">
+      <button class="btn" data-action="closeDiscordModal">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+
+  <div class="sidebar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 100 100">
+        <polygon points="55,4 96,40 90,94 36,98 6,58 16,22" fill="#7c4dff"/>
+        <polygon points="92,38 100,46 20,90 8,78" fill="#0e0e10"/>
+      </svg>
+      <div class="name">Lurock</div>
+    </div>
+
+    <div class="profile">
+      <div class="av" id="avatarInitial">L</div>
+      <div class="hi">Welcome, <b id="helloName">fixture101</b></div>
+    </div>
+
+    <div class="nav">
+      <button class="nav-item active" data-page="overview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" data-page="obfuscate">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6L4 12L9 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6L20 12L15 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Obfuscate
+      </button>
+      <button class="nav-item" data-page="api">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 8L3 12L7 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8L21 12L17 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 5L10 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        API
+      </button>
+      <button class="nav-item" data-page="usage">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Usage
+      </button>
+      <button class="nav-item" data-page="account">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5 20C5 16.5 8 14 12 14C16 14 19 16.5 19 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Account
+      </button>
+      <button class="nav-item" data-page="changelog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 3H16L20 7V21H6V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11H15M9 15H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Changelog
+      </button>
+    </div>
+
+    <div class="sidebar-sep"></div>
+    <div class="sidebar-foot">
+      <a class="nav-item" href="#" onclick="return false;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 19.5C4 18.1 5.1 17 6.5 17H20V4H6.5C5.1 4 4 5.1 4 6.5V19.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M4 19.5C4 18.1 5.1 17 6.5 17H20" stroke="currentColor" stroke-width="1.6"/></svg>
+        Documentation
+        <svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="nav-item" href="#" onclick="return false;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M8 13C8 13 9 14 12 14C15 14 16 13 16 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16.5 7.5C18.5 8.5 19.8 10.8 20 14.5C18.5 15.8 16.8 16.5 16.8 16.5L16 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 7.5C5.5 8.5 4.2 10.8 4 14.5C5.5 15.8 7.2 16.5 7.2 16.5L8 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.3" cy="11.5" r="1.1" fill="currentColor"/><circle cx="14.7" cy="11.5" r="1.1" fill="currentColor"/></svg>
+        Discord
+        <svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="icon-btn" title="Dark mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.6C19.9 13.3 18.6 13.7 17.2 13.7C13.1 13.7 9.8 10.4 9.8 6.3C9.8 4.9 10.2 3.6 10.9 2.5C6.5 3.4 3.2 7.3 3.2 12C3.2 17.4 7.6 21.8 13 21.8C17.7 21.8 21.6 18.5 22.5 14.1C22.1 14.3 21.6 14.4 21 12.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="icon-btn" title="Light mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2V4.5M12 19.5V22M4.2 4.2L6 6M18 18L19.8 19.8M2 12H4.5M19.5 12H22M4.2 19.8L6 18M18 6L19.8 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <div class="builds-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <b id="buildsLeftPill">9999</b> builds
+      </div>
+      <div style="position:relative;">
+        <div class="account-chip" data-action="toggleAccountMenu">
+          <div class="av" id="chipInitial">L</div>
+          <span id="chipName">fixture101</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div id="accountMenu" style="display:none;position:absolute;right:0;top:44px;background:var(--panel);
+          border:1px solid var(--border);border-radius:11px;padding:6px;width:150px;z-index:40;">
+          <button class="nav-item" style="font-size:13px;" data-action="logout">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="newModalBg">
+  <div class="modal">
+    <h3>New script</h3>
+    <input id="newScriptName" placeholder="script_name.lua" autocomplete="off">
+    <div class="row-btns">
+      <button class="btn ghost" data-action="closeModal">Cancel</button>
+      <button class="btn" data-action="createScript">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = "lurock_scripts_v1";
+const KEYS_KEY = "lurock_apikeys_v1";
+const USER_KEY = "lurock_user_v1";
+const ALLOWANCE = 9999;
+
+const OAUTH_STATE_KEY = "lurock_discord_oauth_state";
+const DISCORD_CLIENT_ID = "1579113809459675166";
+
+let currentPage = 'overview';
+let editingId = null;
+const content = document.getElementById('content');
+
+// Single delegated click handler: every interactive element uses
+// data-action (+ optional data-arg) instead of inline onclick="...",
+// since some hosting environments block inline event-handler
+// attributes even while the main <script> block itself runs fine.
+document.addEventListener('click', function(e){
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  if(el.tagName === 'A') e.preventDefault();
+  const action = el.dataset.action;
+  const arg = el.dataset.arg;
+  switch(action){
+    case 'startDiscordLogin': startDiscordLogin(); break;
+    case 'copyRedirectUri': copyRedirectUri(); break;
+    case 'closeDiscordModal': closeDiscordModal(); break;
+    case 'showRedirectInfo': showRedirectInfo(); break;
+    case 'toggleAccountMenu': toggleAccountMenu(); break;
+    case 'logout': logout(); break;
+    case 'openModal': openModal(); break;
+    case 'closeModal': closeModal(); break;
+    case 'createScript': createScript(); break;
+    case 'go': go(arg); break;
+    case 'openEditor': openEditor(arg); break;
+    case 'deleteScript': deleteScript(arg); break;
+    case 'closeEditor': closeEditor(); break;
+    case 'saveEditor': saveEditor(); break;
+    case 'generateKey': generateKey(); break;
+    case 'revokeKey': revokeKey(arg); break;
+  }
+});
+
+function loadUser(){ try{ return JSON.parse(localStorage.getItem(USER_KEY)); }catch(e){ return null; } }
+
+function getRedirectUri(){
+  const { protocol, hostname, origin, pathname } = window.location;
+  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+  if(protocol === 'https:' || (protocol === 'http:' && isLoopback)){
+    return origin + pathname;
+  }
+  return null;
+}
+
+function startDiscordLogin(){
+  hideLoginError();
+  const redirectUri = getRedirectUri();
+  if(!redirectUri || window.top !== window.self){
+    showLoginError('배포된 HTTPS 사이트를 브라우저의 새 탭에서 직접 열고 로그인해 주세요. 로컬 테스트는 localhost로 열어 주세요.');
+    return;
+  }
+  try{
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(24)), byte =>
+      byte.toString(16).padStart(2, '0')
+    ).join('');
+    sessionStorage.setItem(OAUTH_STATE_KEY, state);
+    const params = new URLSearchParams({
+      client_id: DISCORD_CLIENT_ID,
+      redirect_uri: redirectUri,
+      response_type: 'token',
+      scope: 'identify',
+      state
+    });
+    window.location.assign('https://discord.com/oauth2/authorize?' + params);
+  }catch{
+    showLoginError('Discord 로그인을 시작하지 못했어요. 브라우저의 이 사이트 데이터 저장 설정을 확인해 주세요.');
+  }
+}
+
+function showRedirectInfo(){
+  const redirectUri = window.top === window.self ? getRedirectUri() : null;
+  document.getElementById('redirectUriShow').value = redirectUri || '';
+  document.getElementById('redirectUriHint').textContent = redirectUri
+    ? '이 주소에 포함된 경로와 끝의 슬래시까지 그대로 등록해 주세요.'
+    : '배포된 사이트를 브라우저의 새 탭에서 직접 열면 등록할 주소가 표시돼요.';
+  document.getElementById('discordModalBg').style.display = 'flex';
+}
+
+function closeDiscordModal(){
+  document.getElementById('discordModalBg').style.display = 'none';
+}
+
+async function copyRedirectUri(){
+  const input = document.getElementById('redirectUriShow');
+  if(!input.value) return;
+  try{
+    await navigator.clipboard.writeText(input.value);
+    document.getElementById('redirectUriHint').textContent = 'Redirect URI를 복사했어요.';
+  }catch{
+    input.focus();
+    input.select();
+    document.getElementById('redirectUriHint').textContent = '선택된 주소를 직접 복사해 주세요.';
+  }
+}
+
+async function handleOAuthRedirect(){
+  const cleanUrl = new URL(window.location.href);
+  const fragment = new URLSearchParams(cleanUrl.hash.slice(1));
+  const hasFragmentResponse = fragment.has('access_token') || fragment.has('error');
+  const hasQueryError = cleanUrl.searchParams.has('error');
+  if(!hasFragmentResponse && !hasQueryError) return false;
+
+  // Capture the response first so the address can be cleaned before fetching a profile.
+  const response = hasFragmentResponse ? fragment : new URLSearchParams(cleanUrl.search);
+  if(hasFragmentResponse) cleanUrl.hash = '';
+  if(hasQueryError){
+    for(const key of ['error', 'error_description', 'error_uri', 'state', 'iss']){
+      cleanUrl.searchParams.delete(key);
+    }
+  }
+  window.history.replaceState(window.history.state, '', cleanUrl.href);
+
+  const expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
+  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  if(!expectedState || response.get('state') !== expectedState){
+    showLoginError('로그인 요청을 확인할 수 없어요. 처음 로그인 버튼을 누른 탭에서 다시 시도해 주세요.');
+    return true;
+  }
+  if(response.has('error')){
+    const canceled = response.get('error') === 'access_denied';
+    showLoginError(canceled
+      ? 'Discord 로그인을 취소했어요. 로그인 버튼을 누르면 다시 시도할 수 있어요.'
+      : 'Discord가 로그인 요청을 처리하지 못했어요. 개발자 포털의 Redirect URI를 확인해 주세요.');
+    return true;
+  }
+  const token = response.get('access_token');
+  if(!token || response.get('token_type')?.toLowerCase() !== 'bearer'){
+    showLoginError('Discord에서 로그인에 필요한 응답을 받지 못했어요. 다시 시도해 주세요.');
+    return true;
+  }
+  await completeDiscordLogin(token);
+  return true;
+}
+
+async function completeDiscordLogin(token){
+  let me;
+  try{
+    const res = await fetch('https://discord.com/api/v10/users/@me', {
+      headers: { Authorization: 'Bearer ' + token },
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer'
+    });
+    if(!res.ok){
+      showLoginError('Discord 프로필을 가져오지 못했어요 (HTTP ' + res.status + '). 다시 로그인해 주세요.');
+      return;
+    }
+    me = await res.json();
+    if(typeof me?.username !== 'string' || typeof me.id !== 'string' || !/^\d+$/.test(me.id)){
+      showLoginError('Discord 프로필 응답을 확인할 수 없어요. 다시 로그인해 주세요.');
+      return;
+    }
+  }catch{
+    showLoginError('Discord 프로필에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+    return;
+  }
+
+  const name = me.global_name || (me.username + (me.discriminator && me.discriminator !== '0' ? '#' + me.discriminator : ''));
+  const avatar = typeof me.avatar === 'string' && /^(a_)?[a-f0-9]+$/i.test(me.avatar)
+    ? 'https://cdn.discordapp.com/avatars/' + me.id + '/' + me.avatar + '.png?size=128'
+    : null;
+  try{
+    localStorage.setItem(USER_KEY, JSON.stringify({ name, id: me.id, avatar, loggedInAt: Date.now() }));
+  }catch{
+    showLoginError('프로필을 저장할 수 없어요. 브라우저에서 이 사이트의 데이터 저장을 허용해 주세요.');
+    return;
+  }
+  hideLoginError();
+  enterConsole();
+}
+
+function showLoginError(msg){
+  let banner = document.getElementById('loginErrorBanner');
+  if(!banner){
+    banner = document.createElement('div');
+    banner.id = 'loginErrorBanner';
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);' +
+      'background:#2a1414;border:1px solid #6b2a2a;color:#ffb4b4;padding:12px 18px;' +
+      'border-radius:10px;font-size:13px;z-index:300;max-width:90vw;text-align:center;';
+    document.body.appendChild(banner);
+  }
+  banner.textContent = msg;
+  banner.style.display = 'block';
+}
+
+function hideLoginError(){
+  const banner = document.getElementById('loginErrorBanner');
+  if(banner) banner.style.display = 'none';
+}
+
+function logout(){
+  localStorage.removeItem(USER_KEY);
+  document.getElementById('accountMenu').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('loginGate').style.display = 'flex';
+}
+
+function toggleAccountMenu(){
+  const m = document.getElementById('accountMenu');
+  m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+}
+document.addEventListener('click', (e)=>{
+  const menu = document.getElementById('accountMenu');
+  if(!menu) return;
+  if(!e.target.closest('.account-chip') && !e.target.closest('#accountMenu')) menu.style.display = 'none';
+});
+
+function avatarInner(user){
+  if(user.avatar) return `<img src="${escapeHtml(user.avatar)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+  return escapeHtml((Array.from(user.name)[0] || 'L').toUpperCase());
+}
+
+function applyUserToUI(user){
+  document.getElementById('avatarInitial').innerHTML = avatarInner(user);
+  document.getElementById('helloName').textContent = user.name;
+  document.getElementById('chipInitial').innerHTML = avatarInner(user);
+  document.getElementById('chipName').textContent = user.name;
+}
+
+function enterConsole(){
+  const user = loadUser();
+  if(!user) return;
+  applyUserToUI(user);
+  document.getElementById('loginGate').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'flex';
+  render();
+}
+
+async function initGate(){
+  try{
+    if(!await handleOAuthRedirect()) enterConsole();
+  }catch{
+    showLoginError('로그인을 초기화하지 못했어요. 사이트를 새 탭에서 직접 열고 다시 시도해 주세요.');
+  }
+}
+
+window.addEventListener('storage', (e)=>{
+  if(e.key === USER_KEY && e.newValue) enterConsole();
+});
+
+function loadScripts(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }catch(e){ return []; } }
+function saveScripts(list){ localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
+function loadKeys(){ try{ return JSON.parse(localStorage.getItem(KEYS_KEY)) || []; }catch(e){ return []; } }
+function saveKeys(list){ localStorage.setItem(KEYS_KEY, JSON.stringify(list)); }
+
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('ko-KR', {year:'numeric',month:'2-digit',day:'2-digit'}) + '  ' +
+         d.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit'});
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+const ICON_LOCK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V7.5C8 5 9.8 3 12 3C14.2 3 16 5 16 7.5V11" stroke="currentColor" stroke-width="1.7"/></svg>`;
+const ICON_CODE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6L4 12L9 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6L20 12L15 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_CLOCK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_API = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 8L3 12L7 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8L21 12L17 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 5L10 19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+const ICON_USER = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M5 20C5 16.5 8 14 12 14C16 14 19 16.5 19 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+const ICON_COPY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6C5 4.9 5.9 4 7 4H16" stroke="currentColor" stroke-width="1.7"/></svg>`;
+const ICON_ARROW = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_BOLT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const ICON_EMPTY_CODE = `<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none"><path d="M9 6L4 12L9 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6L20 12L15 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_DIAMOND = `<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 10L12 21L4 10L12 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+
+const SNIPPET = `(i=i+0x1;y=k+0x10 else 0,H=Q[v[B=0x3]])X\nk==0x10 then k=X[VT][k=2][0b11_00]and\nthen i=y-k end;if k==0x10 then k=X[VT]\nelse m[p[0x4]]and;m[K+0b1]=i-m[K]==1[K]\n(X)1)*0x32;end;k=p[0_K2];i=p[0_b10B1J]\nif k==0x2 then y=k else v(m[K+0x3])else\nX=(i=i+0x1;y=k+0x10 else 0,H=Q[v[B=0x3]])X\nk==0x10 then k=X[VT][k=2][0b11_00]and\nthen i=y-k end;if k==0x10 then k=X[VT]`;
+
+document.querySelectorAll('.nav-item[data-page]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPage = btn.dataset.page;
+    render();
+  });
+});
+
+function go(page){
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  currentPage = page;
+  render();
+}
+
+function render(){
+  if(currentPage === 'overview') return renderOverview();
+  if(currentPage === 'obfuscate') return renderObfuscate();
+  if(currentPage === 'api') return renderApi();
+  if(currentPage === 'usage') return renderUsage();
+  if(currentPage === 'account') return renderAccount();
+  if(currentPage === 'changelog') return renderChangelog();
+}
+
+function renderOverview(){
+  const scripts = loadScripts();
+  const used = scripts.length > ALLOWANCE ? ALLOWANCE : scripts.length;
+  const pct = Math.round((used/ALLOWANCE)*100);
+  const r = 58, c = 2*Math.PI*r;
+  const dash = c - (pct/100)*c;
+
+  content.innerHTML = `
+    <h1 class="page-title">Overview</h1>
+    <div class="ov-row">
+      <div class="card ring-card">
+        <div class="ring-wrap">
+          <svg width="148" height="148" viewBox="0 0 148 148">
+            <circle cx="74" cy="74" r="${r}" stroke="#232327" stroke-width="10" fill="none"/>
+            <circle cx="74" cy="74" r="${r}" stroke="url(#g)" stroke-width="10" fill="none"
+              stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${dash}"
+              transform="rotate(-90 74 74)"/>
+            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7c4dff"/><stop offset="100%" stop-color="#b98bff"/>
+            </linearGradient></defs>
+          </svg>
+          <div class="rv"><div class="pct">${pct}%</div><div class="lbl">USED</div></div>
+        </div>
+        <div class="ring-caption">${used} web build${used===1?'':'s'} used this window</div>
+        <div class="ring-stats">
+          <div class="sr"><span>Used</span><b>${used}</b></div>
+          <div class="sr"><span>Remaining</span><b>${ALLOWANCE-used}</b></div>
+          <div class="sr"><span>Allowance</span><b>${ALLOWANCE}</b></div>
+        </div>
+      </div>
+
+      <div class="card welcome-card">
+        <div class="bgcode">${SNIPPET}</div>
+        <h2>Welcome back, <span id="wbName">${(loadUser()||{name:'fixture101'}).name}</span>!</h2>
+        <p>Protect your Luau and Lua 5.1 scripts with ${ALLOWANCE} builds per 24-hour window. Drop a file, let the engine run, download the protected build.</p>
+        <button class="btn" data-action="go" data-arg="obfuscate">${ICON_CODE} Obfuscate a script</button>
+      </div>
+    </div>
+
+    <div class="feat-grid">
+      <div class="card feat-card" data-action="go" data-arg="obfuscate" style="cursor:pointer">
+        <div class="feat-ico">${ICON_CODE}</div>
+        <h4>Obfuscate</h4>
+        <p>Drop a script and download the protected build.</p>
+        <div class="feat-open">Open ${ICON_ARROW}</div>
+      </div>
+      <div class="card feat-card" data-action="go" data-arg="usage" style="cursor:pointer">
+        <div class="feat-ico">${ICON_CLOCK}</div>
+        <h4>Usage</h4>
+        <p>Build history and workspace quota.</p>
+        <div class="feat-open">Open ${ICON_ARROW}</div>
+      </div>
+      <div class="card feat-card" data-action="go" data-arg="api" style="cursor:pointer">
+        <div class="feat-ico">${ICON_API}</div>
+        <h4>API</h4>
+        <p>One account key. Luau and Lua 5.1 over HTTP.</p>
+        <div class="feat-open">Open ${ICON_ARROW}</div>
+      </div>
+      <div class="card feat-card" data-action="go" data-arg="account" style="cursor:pointer">
+        <div class="feat-ico">${ICON_USER}</div>
+        <h4>Account</h4>
+        <p>Profile and linked Discord account.</p>
+        <div class="idval">ID: 12337584694...${ICON_COPY}</div>
+      </div>
+    </div>
+
+    <div class="bot-row single">
+      <div class="card bot-card">
+        <div class="bh">${ICON_ARROW} Allowance</div>
+        <div class="bv">${used} <small>/ ${ALLOWANCE}</small></div>
+        <div class="bs">Resets in 24 hours</div>
+      </div>
+    </div>`;
+}
+
+function renderObfuscate(){
+  const scripts = loadScripts();
+  content.innerHTML = `
+    <div id="listView">
+      <h1 class="page-title">Obfuscate</h1>
+      <p class="page-sub">Create a script or choose one to edit.</p>
+      <div class="toolbar">
+        <div class="toolbar-left">Stored in this browser</div>
+        <button class="btn" data-action="openModal">+ New script</button>
+      </div>
+      <div class="card">
+        ${scripts.length === 0 ?
+          `<div class="empty"><div class="eico">${ICON_EMPTY_CODE}</div>
+             <div class="et">No scripts yet.</div>
+             <div class="es">Create a script to start writing in the editor.</div>
+           </div>` :
+          `<div class="table-head"><span>Script name</span><span>Last edited</span></div>` +
+          scripts.map(s=>`<div class="row" data-action="openEditor" data-arg="${s.id}">
+            <div class="name">${ICON_CODE}${escapeHtml(s.name)}</div>
+            <div class="meta">${fmtDate(s.updated)}</div>
+            <span class="del" data-action="deleteScript" data-arg="${s.id}">Delete</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="editor-wrap" id="editorView">
+      <div class="editor-top">
+        <input class="editor-name" id="editorName" value="">
+        <div class="editor-actions">
+          <button class="btn secondary" data-action="closeEditor">${ICON_ARROW.replace('<path d="M5 12H19','<path d="M19 12H5').replace('M19 12L13 6M19 12L13 18','M5 12L11 6M5 12L11 18')} Back</button>
+          <button class="btn" data-action="saveEditor">Save</button>
+        </div>
+      </div>
+      <textarea id="codeArea" spellcheck="false" placeholder="-- write your Luau script here"></textarea>
+      <div class="saved-tag" id="savedTag"></div>
+    </div>`;
+}
+
+function renderApi(){
+  const keys = loadKeys();
+  content.innerHTML = `
+    <h1 class="page-title">API</h1>
+    <p class="page-sub">Keys for calling the Lurock build API from your own tools.</p>
+    <div class="toolbar">
+      <div class="toolbar-left">${keys.length} key${keys.length===1?'':'s'}</div>
+      <button class="btn" data-action="generateKey">+ Generate key</button>
+    </div>
+    <div class="card">
+      ${keys.length === 0 ?
+        `<div class="empty"><div class="eico">${ICON_API}</div>
+           <div class="et">No API keys yet.</div>
+           <div class="es">Generate a key to call the Lurock build API.</div></div>` :
+        `<div class="table-head"><span>Key</span><span>Created</span></div>` +
+        keys.map(k=>`<div class="row" style="cursor:default;">
+          <div class="name">${ICON_API}<span style="font-family:monospace;font-weight:500;">${k.value}</span></div>
+          <div class="meta">${fmtDate(k.created)}</div>
+          <span class="del" data-action="revokeKey" data-arg="${k.id}">Revoke</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderUsage(){
+  const scripts = loadScripts();
+  content.innerHTML = `
+    <h1 class="page-title">Usage</h1>
+    <p class="page-sub">Build history and workspace quota.</p>
+    <div class="bot-row" style="margin-bottom:22px;">
+      <div class="card bot-card"><div class="bh">${ICON_CLOCK} Builds this window</div><div class="bv">${scripts.length}</div><div class="bs">of ${ALLOWANCE} allowed</div></div>
+      <div class="card bot-card"><div class="bh">${ICON_BOLT} Avg. build time</div><div class="bv">&mdash;</div><div class="bs">no builds yet</div></div>
+      <div class="card bot-card"><div class="bh">${ICON_ARROW} Resets</div><div class="bv">24h</div><div class="bs">rolling window</div></div>
+    </div>
+    <div class="card">
+      <div class="empty"><div class="eico">${ICON_CLOCK}</div>
+        <div class="et">No build history yet.</div>
+        <div class="es">Run an obfuscation build to see it logged here.</div></div>
+    </div>`;
+}
+
+function renderAccount(){
+  const user = loadUser() || {name:'fixture101'};
+  content.innerHTML = `
+    <h1 class="page-title">Account</h1>
+    <div class="acc-grid">
+      <div class="card acc-side">
+        <div class="av">${avatarInner(user)}</div>
+        <h3>${escapeHtml(user.name)}</h3>
+        <div class="em">Discord-linked account</div>
+      </div>
+      <div class="card" style="padding:24px;">
+        <div class="field"><label>Discord username</label><input value="${escapeHtml(user.name)}" disabled></div>
+        <div class="field"><label>Display name</label><input value="${escapeHtml(user.name)}"></div>
+        <div class="toggle-row" style="padding:0; border:none; margin-bottom:16px;">
+          <div><div>Signed in with Discord</div><div class="td">Builds and account access use your Discord login</div></div>
+          <button class="btn secondary" data-action="logout">Log out</button>
+        </div>
+        <button class="btn">Save changes</button>
+      </div>
+    </div>`;
+}
+
+function renderChangelog(){
+  const items = [
+    {v:'v3.5', d:'Per-build VM polymorphism: randomized dispatch archetypes, handler-body mutation, structural S-box variants.'},
+    {v:'v3.4', d:'Control-flow flattening pass and anti-sandbox detection tightened for Roblox runtimes.'},
+    {v:'v3.3', d:'Non-XOR Base91 + S-Box + affine constant vault introduced for string/constant protection.'},
+    {v:'v1.0', d:'Initial public build: VM virtualization, string encryption, basic anti-tamper.'},
+  ];
+  content.innerHTML = `
+    <h1 class="page-title">Changelog</h1>
+    <p class="page-sub">What changed across recent Lurock builds.</p>
+    <div class="card">
+      ${items.map((it,i)=>`<div class="toggle-row" style="align-items:flex-start;">
+        <div style="width:70px;flex:none;color:var(--accent);font-weight:700;font-family:monospace;">${it.v}</div>
+        <div style="color:var(--muted);">${it.d}</div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function generateKey(){
+  const keys = loadKeys();
+  const rand = Array.from({length:32}, ()=> "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[Math.floor(Math.random()*62)]).join('');
+  keys.unshift({id:'k'+Date.now(), value:'lrk_'+rand, created:Date.now()});
+  saveKeys(keys);
+  renderApi();
+}
+function revokeKey(id){
+  saveKeys(loadKeys().filter(k=>k.id!==id));
+  renderApi();
+}
+
+function openModal(){
+  document.getElementById('newModalBg').style.display = 'flex';
+  const inp = document.getElementById('newScriptName');
+  inp.value = '';
+  setTimeout(()=>inp.focus(), 30);
+}
+function closeModal(){ document.getElementById('newModalBg').style.display = 'none'; }
+
+function createScript(){
+  const nameInput = document.getElementById('newScriptName');
+  let name = nameInput.value.trim();
+  if(!name) return;
+  if(!name.includes('.')) name += '.lua';
+  const scripts = loadScripts();
+  const id = 's' + Date.now();
+  scripts.unshift({id, name, code:'-- ' + name + '\n', updated: Date.now()});
+  saveScripts(scripts);
+  closeModal();
+  renderObfuscate();
+  openEditor(id);
+}
+
+function deleteScript(id){
+  saveScripts(loadScripts().filter(s=>s.id!==id));
+  renderObfuscate();
+}
+
+function openEditor(id){
+  editingId = id;
+  const s = loadScripts().find(x=>x.id===id);
+  if(!s) return;
+  document.getElementById('listView').style.display = 'none';
+  const ev = document.getElementById('editorView');
+  ev.style.display = 'flex';
+  document.getElementById('editorName').value = s.name;
+  document.getElementById('codeArea').value = s.code || '';
+  document.getElementById('savedTag').textContent = 'Last saved ' + fmtDate(s.updated);
+}
+
+function closeEditor(){
+  editingId = null;
+  document.getElementById('editorView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  renderObfuscate();
+}
+
+function saveEditor(){
+  if(!editingId) return;
+  const scripts = loadScripts();
+  const idx = scripts.findIndex(s=>s.id===editingId);
+  if(idx===-1) return;
+  scripts[idx].name = document.getElementById('editorName').value.trim() || scripts[idx].name;
+  scripts[idx].code = document.getElementById('codeArea').value;
+  scripts[idx].updated = Date.now();
+  saveScripts(scripts);
+  document.getElementById('savedTag').textContent = 'Last saved ' + fmtDate(scripts[idx].updated);
+}
+
+initGate();
+</script>
+</body>
+</html>
