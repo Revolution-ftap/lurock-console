@@ -53,9 +53,6 @@
   .icon-btn{width:34px;height:34px;border-radius:9px;background:var(--panel2);border:1px solid var(--border);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);}
   .icon-btn:hover{color:var(--text);}
-  .builds-pill{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--border);
-    padding:8px 14px;border-radius:999px;font-size:12.5px;color:var(--muted);}
-  .builds-pill b{color:var(--text);font-weight:700;}
   .account-chip{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--border);
     padding:6px 12px 6px 7px;border-radius:999px;font-size:13px;cursor:pointer;}
   .account-chip .av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#6a3bdc,#2a1a52);
@@ -69,18 +66,7 @@
   .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;}
 
   /* Overview top row */
-  .ov-row{display:grid;grid-template-columns:320px 1fr;gap:18px;margin-bottom:18px;}
-  .ring-card{padding:28px 24px;display:flex;flex-direction:column;align-items:center;}
-  .ring-wrap{position:relative;width:148px;height:148px;margin-bottom:18px;}
-  .ring-wrap .rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .ring-wrap .rv .pct{font-size:26px;font-weight:800;}
-  .ring-wrap .rv .lbl{font-size:10px;color:var(--muted2);letter-spacing:1px;margin-top:2px;}
-  .ring-caption{font-size:13px;color:var(--muted);margin-bottom:18px;text-align:center;}
-  .ring-stats{width:100%;}
-  .ring-stats .sr{display:flex;justify-content:space-between;padding:9px 0;font-size:13px;
-    border-top:1px solid var(--border);color:var(--muted);}
-  .ring-stats .sr:first-child{border-top:none;}
-  .ring-stats .sr b{color:var(--text);font-weight:700;}
+  .ov-row{margin-bottom:18px;}
 
   .welcome-card{position:relative;overflow:hidden;padding:30px 32px;display:flex;flex-direction:column;
     justify-content:center;}
@@ -111,13 +97,10 @@
   .feat-card .idval svg{cursor:pointer;opacity:.6;}
 
   /* Bottom stat row */
-  .bot-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
-  .bot-row.single{grid-template-columns:1fr;}
-  .bot-row.single .bot-card{max-width:360px;}
+  .bot-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
   .bot-card{padding:20px 22px;}
   .bot-card .bh{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-bottom:12px;}
   .bot-card .bv{font-size:26px;font-weight:800;}
-  .bot-card .bv small{font-size:15px;color:var(--muted2);font-weight:600;}
   .bot-card .bs{font-size:11.5px;color:var(--muted2);margin-top:6px;}
 
   /* Generic list pages (Obfuscate/Usage/API/Changelog) */
@@ -340,10 +323,6 @@
       <div class="icon-btn" title="Light mode">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2V4.5M12 19.5V22M4.2 4.2L6 6M18 18L19.8 19.8M2 12H4.5M19.5 12H22M4.2 19.8L6 18M18 6L19.8 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </div>
-      <div class="builds-pill">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <b id="buildsLeftPill">9999</b> builds
-      </div>
       <div style="position:relative;">
         <div class="account-chip" data-action="toggleAccountMenu">
           <div class="av" id="chipInitial">L</div>
@@ -376,7 +355,6 @@
 const STORE_KEY = "lurock_scripts_v1";
 const KEYS_KEY = "lurock_apikeys_v1";
 const USER_KEY = "lurock_user_v1";
-const ALLOWANCE = 9999;
 
 const OAUTH_STATE_KEY = "lurock_discord_oauth_state";
 const DISCORD_CLIENT_ID = "1579113809459675166";
@@ -674,40 +652,13 @@ function render(){
 }
 
 function renderOverview(){
-  const scripts = loadScripts();
-  const used = scripts.length > ALLOWANCE ? ALLOWANCE : scripts.length;
-  const pct = Math.round((used/ALLOWANCE)*100);
-  const r = 58, c = 2*Math.PI*r;
-  const dash = c - (pct/100)*c;
-
   content.innerHTML = `
     <h1 class="page-title">Overview</h1>
     <div class="ov-row">
-      <div class="card ring-card">
-        <div class="ring-wrap">
-          <svg width="148" height="148" viewBox="0 0 148 148">
-            <circle cx="74" cy="74" r="${r}" stroke="#232327" stroke-width="10" fill="none"/>
-            <circle cx="74" cy="74" r="${r}" stroke="url(#g)" stroke-width="10" fill="none"
-              stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${dash}"
-              transform="rotate(-90 74 74)"/>
-            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#7c4dff"/><stop offset="100%" stop-color="#b98bff"/>
-            </linearGradient></defs>
-          </svg>
-          <div class="rv"><div class="pct">${pct}%</div><div class="lbl">USED</div></div>
-        </div>
-        <div class="ring-caption">${used} web build${used===1?'':'s'} used this window</div>
-        <div class="ring-stats">
-          <div class="sr"><span>Used</span><b>${used}</b></div>
-          <div class="sr"><span>Remaining</span><b>${ALLOWANCE-used}</b></div>
-          <div class="sr"><span>Allowance</span><b>${ALLOWANCE}</b></div>
-        </div>
-      </div>
-
       <div class="card welcome-card">
         <div class="bgcode">${SNIPPET}</div>
         <h2>Welcome back, <span id="wbName">${(loadUser()||{name:'fixture101'}).name}</span>!</h2>
-        <p>Protect your Luau and Lua 5.1 scripts with ${ALLOWANCE} builds per 24-hour window. Drop a file, let the engine run, download the protected build.</p>
+        <p>Protect your Luau and Lua 5.1 scripts. Drop a file, let the engine run, download the protected build.</p>
         <button class="btn" data-action="go" data-arg="obfuscate">${ICON_CODE} Obfuscate a script</button>
       </div>
     </div>
@@ -722,7 +673,7 @@ function renderOverview(){
       <div class="card feat-card" data-action="go" data-arg="usage" style="cursor:pointer">
         <div class="feat-ico">${ICON_CLOCK}</div>
         <h4>Usage</h4>
-        <p>Build history and workspace quota.</p>
+        <p>Saved scripts and build history.</p>
         <div class="feat-open">Open ${ICON_ARROW}</div>
       </div>
       <div class="card feat-card" data-action="go" data-arg="api" style="cursor:pointer">
@@ -736,14 +687,6 @@ function renderOverview(){
         <h4>Account</h4>
         <p>Profile and linked Discord account.</p>
         <div class="idval">ID: 12337584694...${ICON_COPY}</div>
-      </div>
-    </div>
-
-    <div class="bot-row single">
-      <div class="card bot-card">
-        <div class="bh">${ICON_ARROW} Allowance</div>
-        <div class="bv">${used} <small>/ ${ALLOWANCE}</small></div>
-        <div class="bs">Resets in 24 hours</div>
       </div>
     </div>`;
 }
@@ -812,11 +755,10 @@ function renderUsage(){
   const scripts = loadScripts();
   content.innerHTML = `
     <h1 class="page-title">Usage</h1>
-    <p class="page-sub">Build history and workspace quota.</p>
+    <p class="page-sub">Saved scripts and build history.</p>
     <div class="bot-row" style="margin-bottom:22px;">
-      <div class="card bot-card"><div class="bh">${ICON_CLOCK} Builds this window</div><div class="bv">${scripts.length}</div><div class="bs">of ${ALLOWANCE} allowed</div></div>
+      <div class="card bot-card"><div class="bh">${ICON_CODE} Saved scripts</div><div class="bv">${scripts.length}</div></div>
       <div class="card bot-card"><div class="bh">${ICON_BOLT} Avg. build time</div><div class="bv">&mdash;</div><div class="bs">no builds yet</div></div>
-      <div class="card bot-card"><div class="bh">${ICON_ARROW} Resets</div><div class="bv">24h</div><div class="bs">rolling window</div></div>
     </div>
     <div class="card">
       <div class="empty"><div class="eico">${ICON_CLOCK}</div>
